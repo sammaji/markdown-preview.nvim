@@ -229,6 +229,8 @@ test.describe("install.sh", () => {
 const CONTENT = "docs/content/docs";
 const SITE = "https://mkdp.sammaji.com";
 
+const onSite = (url: string) => url === SITE || url.startsWith(`${SITE}/`);
+
 /** The markdown files users read: the site's pages and the repository's own. */
 function docPages() {
   const pages = ["README.md", "CONTRIBUTING.md", "skip-test-case.md"];
@@ -269,7 +271,7 @@ function pageOfUrl(path: string) {
 
 /** The repository file a link in `doc` points to, or undefined when it is broken. */
 function linkTarget(doc: string, file: string) {
-  if (file.startsWith(SITE)) return file === SITE || file === `${SITE}/` ? "docs/app/(home)/page.tsx" : pageOfUrl(file.slice(SITE.length));
+  if (onSite(file)) return file === SITE || file === `${SITE}/` ? "docs/app/(home)/page.tsx" : pageOfUrl(file.slice(SITE.length));
   // site pages live at the root; /docs/ links are redirected there
   if (file.startsWith("/")) return pageOfUrl(file);
   const path = file ? join(dirname(doc), decodeURIComponent(file)) : doc;
@@ -356,7 +358,7 @@ test.describe("docs", () => {
       // markdown links, and <Card href="..."> in MDX
       const targets = [...text.matchAll(/\]\(([^)\s]+)\)|href="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
       for (const target of targets) {
-        if (/^[a-z]+:/.test(target) && !target.startsWith(SITE)) continue;
+        if (/^[a-z]+:/.test(target) && !onSite(target)) continue;
         const [file, anchor] = target.split("#");
         const path = linkTarget(doc, file);
         expect(path, `${target} in ${doc}`).toBeDefined();
