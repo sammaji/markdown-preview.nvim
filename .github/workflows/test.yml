@@ -1,0 +1,55 @@
+name: test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            e2e/pnpm-lock.yaml
+            docs/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+      - uses: rhysd/action-setup-vim@v1
+        id: setup
+      - name: server (cargo test)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: ./test.sh server
+      - name: page (vitest)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: ./test.sh page
+      - name: e2e (playwright)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: ./test.sh e2e
+      - name: docs (site build)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: ./test.sh docs
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-report-${{ matrix.os }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results

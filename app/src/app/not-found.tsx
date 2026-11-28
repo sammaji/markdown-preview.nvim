@@ -1,3 +1,10 @@
+import { DEFAULT_TITLE } from "@/lib/title";
+
 export default function NotFound() {
-  return <p className="notice">404: page not found</p>;
+  return (
+    <>
+      <title>{DEFAULT_TITLE}</title>
+      <p className="notice">404: page not found</p>
+    </>
+  );
 }

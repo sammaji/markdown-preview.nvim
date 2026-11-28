@@ -76,7 +76,7 @@ describe("PageResizer", () => {
       root.render(
         <PageResizer
           side="right"
-          width={() => 900}
+          size={{ width: 900, max: 2000 }}
           onResize={onResize}
           onDone={onDone}
           onReset={onReset}
@@ -130,6 +130,55 @@ describe("PageResizer", () => {
     });
     expect(onResize).toHaveBeenCalledExactlyOnceWith(920);
     expect(onDone).toHaveBeenCalledExactlyOnceWith(920);
+  });
+
+  test("Enter resets the width", () => {
+    act(() => {
+      handle().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    expect(onReset).toHaveBeenCalledOnce();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  test("tells assistive technology the width and its bounds", () => {
+    expect(handle().getAttribute("aria-valuenow")).toBe("900");
+    expect(handle().getAttribute("aria-valuemin")).toBe(String(MIN_WIDTH));
+    expect(handle().getAttribute("aria-valuemax")).toBe("2000");
+  });
+
+  test("key presses before the next frame each start from the last width", () => {
+    // the page's real width follows each resize; `size` (900) has not caught up
+    let live = 900;
+    Object.defineProperty(container, "offsetWidth", { get: () => live });
+    onResize.mockImplementation((width: number) => (live = width));
+    const right = () =>
+      act(() => {
+        handle().dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+        );
+      });
+    right();
+    right();
+    expect(onDone.mock.calls).toEqual([[920], [940]]);
+  });
+
+  test("the bounds contain the width in a window narrower than the minimum", () => {
+    act(() =>
+      root.render(
+        <PageResizer
+          side="right"
+          size={{ width: 300, max: 300 }}
+          onResize={onResize}
+          onDone={onDone}
+          onReset={onReset}
+        />,
+      ),
+    );
+    expect(handle().getAttribute("aria-valuenow")).toBe("300");
+    expect(handle().getAttribute("aria-valuemin")).toBe("300");
+    expect(handle().getAttribute("aria-valuemax")).toBe("300");
   });
 
   test("a double-click resets the width", () => {

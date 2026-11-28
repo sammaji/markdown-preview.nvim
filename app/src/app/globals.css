@@ -129,6 +129,10 @@ body {
   opacity: 1;
 }
 
+.page-resizer:focus-visible::after {
+  background: var(--muted-foreground, var(--foreground));
+}
+
 .page-resizer:focus-visible {
   outline: none;
 }
