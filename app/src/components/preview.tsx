@@ -22,8 +22,9 @@ import type {
 } from "@/lib/protocol";
 import { loadWidth, saveWidth } from "@/lib/page-width";
 import { syncScroll } from "@/lib/scroll";
+import { DEFAULT_TITLE, pageTitle } from "@/lib/title";
 
-import { PageResizer } from "./page-resizer";
+import { PageResizer, usePageSize } from "./page-resizer";
 import { ThemeToggle } from "./theme-toggle";
 
 interface Header {
@@ -100,6 +101,7 @@ export function Preview() {
   // dragged by the page's sides; the stylesheet's width until then
   const [width, setWidth] = useState<number>();
   const [page, setPage] = useState<string | null>();
+  const pageSize = usePageSize(pageRef, page);
   const [connected, setConnected] = useState(true);
   const [stopped, setStopped] = useState(false);
   const [header, setHeader] = useState<Header>();
@@ -217,11 +219,6 @@ export function Preview() {
     if (theme) applyTheme(theme);
   }, [theme]);
 
-  useEffect(() => {
-    if (header)
-      document.title = header.pageTitle.replace("${name}", header.name);
-  }, [header]);
-
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
     setChosenTheme(next);
@@ -229,12 +226,26 @@ export function Preview() {
     render(next);
   };
 
+  const title = (
+    <title>
+      {header
+        ? pageTitle(header.pageTitle, header.name)
+        : DEFAULT_TITLE}
+    </title>
+  );
+
   if (page === null) {
-    return <p className="notice">Open this page with :MarkdownPreview.</p>;
+    return (
+      <>
+        {title}
+        <p className="notice">Open this page with :MarkdownPreview.</p>
+      </>
+    );
   }
 
   return (
     <main>
+      {title}
       <div
         id="page-ctn"
         ref={pageRef}
@@ -246,7 +257,7 @@ export function Preview() {
           <PageResizer
             key={side}
             side={side}
-            width={() => pageRef.current?.offsetWidth ?? 0}
+            size={pageSize}
             onResize={setWidth}
             onDone={saveWidth}
             onReset={() => {

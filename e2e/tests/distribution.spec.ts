@@ -23,6 +23,27 @@ import { REPO, SERVER_BINARY } from "../lib/editor";
 import { VERSION } from "../lib/release";
 
 const read = (path: string) => readFileSync(join(REPO, path), "utf8");
+
+/**
+ * Evaluates a vimscript expression in a headless Neovim with the plugin.
+ * Through a file, not `/dev/stdout`: Node gives the child a socket as stdout,
+ * which Linux cannot open as /dev/stdout (E482, yet Neovim exits 0).
+ */
+function nvimEval(expr: string, env: NodeJS.ProcessEnv = process.env): string {
+  const dir = mkdtempSync(join(tmpdir(), "mkdp-eval-"));
+  const out = join(dir, "out");
+  try {
+    execFileSync(
+      "nvim",
+      ["--headless", "-u", "NONE", "-i", "NONE", "--cmd", `set rtp^=${REPO}`,
+        "-c", `call writefile([${expr}], '${out}')`, "-c", "qa!"],
+      { env },
+    );
+    return readFileSync(out, "utf8").trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 const RELEASES = "https://github.com/sammaji/markdown-preview.nvim/releases/download";
 
 /** Asset base names the release workflow publishes. */
@@ -54,24 +75,7 @@ test.describe("versions", () => {
 
   test("the plugin reads the same version as the scripts", () => {
     // mkdp#util#version(), install.sh and install.cmd each parse Cargo.toml themselves
-    const out = execFileSync(
-      "nvim",
-      [
-        "--headless",
-        "-u",
-        "NONE",
-        "-i",
-        "NONE",
-        "--cmd",
-        `set rtp^=${REPO}`,
-        "-c",
-        "call writefile([mkdp#util#version()], '/dev/stdout')",
-        "-c",
-        "qa!",
-      ],
-      { encoding: "utf8" },
-    ).trim();
-    expect(out).toBe(VERSION);
+    expect(nvimEval("mkdp#util#version()")).toBe(VERSION);
   });
 
   test("release.sh tags what release.yml builds", () => {
@@ -109,13 +113,8 @@ test.describe("release assets", () => {
       try {
         writeFileSync(join(bin, "uname"), `#!/bin/sh\necho '${system}'\n`);
         chmodSync(join(bin, "uname"), 0o755);
-        const out = execFileSync(
-          "nvim",
-          ["--headless", "-u", "NONE", "-i", "NONE", "--cmd", `set rtp^=${REPO}`,
-            "-c", "call writefile([mkdp#util#get_platform()], '/dev/stdout')", "-c", "qa!"],
-          { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
-        ).trim();
-        expect(out, system).toBe(platform);
+        const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+        expect(nvimEval("mkdp#util#get_platform()", env), system).toBe(platform);
       } finally {
         rmSync(bin, { recursive: true, force: true });
       }
