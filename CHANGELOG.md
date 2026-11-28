@@ -1,5 +1,16 @@
 # `sammaji/markdown-preview.nvim` changelog
 
+## Unreleased
+
+#### Added
+- The page's width can be changed by dragging its left or right side (or
+  with the arrow keys on a focused side). The browser remembers it, and a
+  double-click on a side goes back to the default width
+  ([#46](https://github.com/sammaji/markdown-preview.nvim/issues/46)).
+
+#### Authors
+- [@sammaji](https://github.com/sammaji)
+
 ## v0.3.0
 
 #### Added
