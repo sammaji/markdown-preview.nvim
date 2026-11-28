@@ -20,8 +20,10 @@ import type {
   PreviewOptions,
   ServerMessage,
 } from "@/lib/protocol";
+import { loadWidth, saveWidth } from "@/lib/page-width";
 import { syncScroll } from "@/lib/scroll";
 
+import { PageResizer } from "./page-resizer";
 import { ThemeToggle } from "./theme-toggle";
 
 interface Header {
@@ -94,6 +96,9 @@ function umlColors(): UmlColors | undefined {
 
 export function Preview() {
   const bodyRef = useRef<HTMLElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  // dragged by the page's sides; the stylesheet's width until then
+  const [width, setWidth] = useState<number>();
   const [page, setPage] = useState<string | null>();
   const [connected, setConnected] = useState(true);
   const [stopped, setStopped] = useState(false);
@@ -115,6 +120,7 @@ export function Preview() {
   }, [chosenTheme]);
 
   useEffect(() => setPage(pageFromUrl()), []);
+  useEffect(() => setWidth(loadWidth()), []);
 
   const render = useCallback(async (theme: Theme) => {
     const body = bodyRef.current;
@@ -231,9 +237,24 @@ export function Preview() {
     <main>
       <div
         id="page-ctn"
+        ref={pageRef}
+        style={width ? { maxWidth: width } : undefined}
         contentEditable={header?.editable}
         suppressContentEditableWarning
       >
+        {(["left", "right"] as const).map((side) => (
+          <PageResizer
+            key={side}
+            side={side}
+            width={() => pageRef.current?.offsetWidth ?? 0}
+            onResize={setWidth}
+            onDone={saveWidth}
+            onReset={() => {
+              saveWidth(undefined);
+              setWidth(undefined);
+            }}
+          />
+        ))}
         {header?.showFilename && (
           <header id="page-header">
             <h3>

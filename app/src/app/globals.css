@@ -78,11 +78,65 @@ body {
 }
 
 #page-ctn {
+  position: relative;
   margin: 0 auto;
   max-width: 900px;
   color: var(--card-foreground);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm, none);
+}
+
+.page-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.page-resizer.left {
+  left: 0;
+}
+
+.page-resizer.right {
+  right: 0;
+}
+
+.page-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ring, var(--border));
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.page-resizer.left::after {
+  left: 0;
+}
+
+.page-resizer.right::after {
+  right: 0;
+}
+
+.page-resizer:hover::after,
+.page-resizer:focus-visible::after,
+.resizing-page .page-resizer::after {
+  opacity: 1;
+}
+
+.page-resizer:focus-visible {
+  outline: none;
+}
+
+/* no text selection or other cursors while dragging */
+.resizing-page {
+  cursor: col-resize;
+  user-select: none;
 }
 
 #page-header {
