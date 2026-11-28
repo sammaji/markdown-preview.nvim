@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 import { REPO, SERVER_BINARY } from "./editor";
 
@@ -66,10 +66,10 @@ export class FakeRelease {
     let release: FakeRelease;
     const server = createServer((req, res) => {
       release.requests.push(req.url ?? "");
-      const file = join(dir, decodeURIComponent(req.url ?? "/"));
+      const file = resolve(dir, `.${decodeURIComponent(req.url ?? "/")}`);
       let body: Buffer | undefined;
       try {
-        body = release.failing ? undefined : readFileSync(file);
+        if (!release.failing && file.startsWith(dir + sep)) body = readFileSync(file);
       } catch {
         body = undefined;
       }

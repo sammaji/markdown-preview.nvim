@@ -145,7 +145,7 @@ test.describe("examples/features.md", () => {
     await expect(body(page).locator("div.dot svg")).toHaveCount(1, DRAWN);
     const errors = consoleLog.filter(
       // plantuml images need the network, which tests do not rely on
-      (line) => /^\[(error|pageerror)\]/.test(line) && !line.includes("plantuml.com"),
+      (line) => /^\[(error|pageerror)\]/.test(line) && !/https?:\/\/(www\.)?plantuml\.com\//.test(line),
     );
     expect(errors).toEqual([]);
   });

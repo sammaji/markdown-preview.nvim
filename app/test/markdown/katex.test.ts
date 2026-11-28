@@ -4,6 +4,8 @@ import { createRenderer } from "@/lib/markdown";
 
 import { render } from "../render";
 
+const unescaped = (delimiter: string) => delimiter.replace(/^\\/, "");
+
 // the TeX source KaTeX keeps in its MathML annotation
 function tex(element: Element | null) {
   return element?.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
@@ -187,9 +189,9 @@ $$z$$
   ])("does not let %s math consume a link's closing bracket", (open, close) => {
     const root = render(`[a ${open}x](u) b${close}`);
     expect(root.querySelector("a")?.getAttribute("href")).toBe("u");
-    expect(root.querySelector("a")?.textContent).toBe(`a ${open.replace("\\", "")}x`);
+    expect(root.querySelector("a")?.textContent).toBe(`a ${unescaped(open)}x`);
     expect(root.querySelector(".katex")).toBeNull();
-    expect(root.querySelector("p")?.lastChild?.textContent).toBe(` b${close.replace("\\", "")}`);
+    expect(root.querySelector("p")?.lastChild?.textContent).toBe(` b${unescaped(close)}`);
   });
 
   test.each([
@@ -220,7 +222,7 @@ $$z$$
     expect(root.querySelector(".katex-display")).toBeNull();
     expect(root.querySelector("h1")?.textContent?.trim()).toBe("Following heading");
     expect(Array.from(root.querySelectorAll("p"), (p) => p.textContent)).toEqual([
-      `${open.replace("\\", "")}\nx^2`,
+      `${unescaped(open)}\nx^2`,
       "Following paragraph",
     ]);
   });
@@ -229,7 +231,7 @@ $$z$$
     const root = render(`before\n${open}\nx^2\n\nafter`);
     expect(root.querySelector(".katex-display")).toBeNull();
     expect(Array.from(root.querySelectorAll("p"), (p) => p.textContent)).toEqual([
-      `before\n${open.replace("\\", "")}\nx^2`,
+      `before\n${unescaped(open)}\nx^2`,
       "after",
     ]);
   });
@@ -240,7 +242,7 @@ $$z$$
   ])("%s display math cannot close outside its list item", (open, close) => {
     const root = render(`- item\n\n  ${open}\n  x^2\n\noutside\n${close}\n\n# After`);
     expect(root.querySelector(".katex-display")).toBeNull();
-    expect(root.querySelector("li")?.textContent).toContain(`${open.replace("\\", "")}\nx^2`);
+    expect(root.querySelector("li")?.textContent).toContain(`${unescaped(open)}\nx^2`);
     expect(root.querySelector("h1")?.textContent?.trim()).toBe("After");
   });
 
@@ -250,7 +252,7 @@ $$z$$
   ])("a blank line stops the search for the %s closer", (open, close) => {
     const root = render(`${open}\na\n\n# Heading\n\n${open}b^2${close}`);
     expect(root.querySelector("h1")?.textContent?.trim()).toBe("Heading");
-    expect(root.querySelector("p")?.textContent).toBe(`${open.replace("\\", "")}\na`);
+    expect(root.querySelector("p")?.textContent).toBe(`${unescaped(open)}\na`);
     expect(Array.from(root.querySelectorAll(".katex-display"), tex)).toEqual(["b^2"]);
   });
 
@@ -303,6 +305,6 @@ $$z$$
   test.each(["$$", "\\["])("leaves unclosed %s display math as text at the end of the document", (open) => {
     const root = render(`${open}\nx^2`);
     expect(root.querySelector(".katex-display")).toBeNull();
-    expect(root.querySelector("p")?.textContent).toBe(`${open.replace("\\", "")}\nx^2`);
+    expect(root.querySelector("p")?.textContent).toBe(`${unescaped(open)}\nx^2`);
   });
 });
