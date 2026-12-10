@@ -56,6 +56,16 @@ if !exists('g:mkdp_browser')
   let g:mkdp_browser = ''
 endif
 
+" enable Rex remote preview support ('auto', 1, or 0)
+if !exists('g:mkdp_rex_enable')
+  let g:mkdp_rex_enable = 'auto'
+endif
+
+" optional Rex client label or ID passed to `rex open -C`
+if !exists('g:mkdp_rex_client')
+  let g:mkdp_rex_client = ''
+endif
+
 " options the user leaves out keep their defaults
 let g:mkdp_preview_options = extend(get(g:, 'mkdp_preview_options', {}), {
     \ 'mkit': {},
