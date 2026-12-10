@@ -100,6 +100,26 @@ ssh -L 8090:localhost:8090 remote-host
 If port 8090 is taken on the remote machine, the next free port is used; the
 URL shows which one.
 
+### Rex
+
+When Neovim or Vim runs inside a remote Rex terminal (`$REX_BLOCK` is set or
+`$BROWSER=rex-open`) and neither `browser` nor `browserfunc` is configured,
+the preview opens automatically through `rex open`. Rex forwards the
+`localhost` port to your local machine and opens the page in your local
+browser; when the preview stops (`:MarkdownPreviewStop` or `VimLeave`), the
+created Rex forward block is closed automatically so stale forwards do not
+accumulate.
+
+If several Rex apps are connected to the same server, pick one with
+`rex_client`, or disable the integration with `rex_enable = false`:
+
+```lua
+opts = {
+  rex_client = "my-mac",
+  -- rex_enable = false,
+}
+```
+
 ## Sharing on your network
 
 `open_to_the_world = true` makes the server listen on all network interfaces,

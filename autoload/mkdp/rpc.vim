@@ -83,6 +83,7 @@ function! mkdp#rpc#stop_server() abort
     let s:mkdp_channel_id = -1
   endif
   let b:MarkdownPreviewToggleBool = 0
+  call mkdp#rex#close_forwards()
 endfunction
 
 function! mkdp#rpc#get_server_status() abort
