@@ -1081,6 +1081,8 @@ async fn files_urls_cannot_leave_the_root() {
         "/files/docs%2F..%2F..%2Foutside.md".to_string(),
         "/files/..%5Coutside.md".to_string(),
         "/files/../outside.png".to_string(),
+        "/files/%2e%2e%2foutside.png".to_string(),
+        "/files/%252e%252e%252foutside.md".to_string(),
         format!("/files/{absolute}"),
         format!("/files/{}", outside.to_string_lossy()),
         "/files/link.md".to_string(),
@@ -1183,4 +1185,28 @@ async fn open_browser_opens_the_files_url_under_the_root() {
             url("/page/4")
         ]
     );
+}
+
+#[tokio::test]
+async fn public_websocket_requires_both_valid_token_and_origin() {
+    let app = serve(&fake(json!({}), vec![(3, PathBuf::new())]), true).await;
+    let host = format!("127.0.0.1:{}", app.port);
+    for (token, origin, expected) in [
+        ("wrong", format!("http://{host}"), StatusCode::UNAUTHORIZED),
+        (app.token.as_str(), "null".to_owned(), StatusCode::FORBIDDEN),
+        (
+            app.token.as_str(),
+            format!("http://{host}.invalid"),
+            StatusCode::FORBIDDEN,
+        ),
+    ] {
+        let url = format!("ws://{host}/ws?path=/page/3&token={token}");
+        let mut req = tungstenite::client::IntoClientRequest::into_client_request(url).unwrap();
+        req.headers_mut()
+            .insert(header::ORIGIN, HeaderValue::from_str(&origin).unwrap());
+        match tokio_tungstenite::connect_async(req).await {
+            Err(tungstenite::Error::Http(res)) => assert_eq!(res.status(), expected),
+            other => panic!("unexpected handshake: {other:?}"),
+        }
+    }
 }

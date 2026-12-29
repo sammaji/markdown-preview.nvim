@@ -14,7 +14,7 @@
 set -uo pipefail
 [ "${TRACE:-}" ] && set -x
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit
 root=$(pwd)
 
 for tool in cargo pnpm nvim vim; do

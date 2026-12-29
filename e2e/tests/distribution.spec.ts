@@ -12,6 +12,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -122,7 +123,7 @@ test.describe("release assets", () => {
   });
 
   test("install.cmd downloads the Windows asset", () => {
-    expect(read("app/install.cmd")).toContain('$file = "markdown-preview-win.zip"');
+    expect(read("app/install.ps1")).toContain('$file = "markdown-preview-win.zip"');
     expect(releasedAssets()).toContain("markdown-preview-win");
   });
 
@@ -140,7 +141,7 @@ test.describe("install.sh", () => {
   test.skip(process.platform === "win32", "install.sh is for unix");
 
   /** Runs a copy of install.sh as if on `uname -sm` = `system`, with curl faked. */
-  function install(system: string, args: string[] = [], { failDownload = false } = {}) {
+  function install(system: string, args: string[] = [], { failDownload = false, tamper = false } = {}) {
     const root = mkdtempSync(join(tmpdir(), "mkdp-install-"));
     try {
       cpSync(join(REPO, "app/install.sh"), join(root, "app/install.sh"));
@@ -160,13 +161,24 @@ test.describe("install.sh", () => {
           'for url; do :; done',
           `echo "$url" >> '${log}'`,
           failDownload ? "echo 'curl: (22) 404' >&2; exit 22" : "",
+          `case "$url" in */SHA256SUMS) cat '${root}/manifest'; exit;; esac`,
           'name=$(basename "$url" .tar.gz)',
           'tmp=$(mktemp -d); printf "#!/bin/sh\\necho fake\\n" > "$tmp/$name"',
-          'tar -czf - -C "$tmp" "$name"',
+          'tar -czf "$tmp/$name.tar.gz" -C "$tmp" "$name"',
+          'cd "$tmp" || exit 1',
+          `shasum -a 256 "$name.tar.gz" > '${root}/manifest'`,
+          'cat "$name.tar.gz"',
+          tamper ? "echo tampered" : "",
+          'rm -rf "$tmp"',
         ].join("\n"),
       );
       chmodSync(join(bin, "uname"), 0o755);
       chmodSync(join(bin, "curl"), 0o755);
+      if (VERSION === "0.3.1") {
+        // Fake curl produces this fixture manifest when it creates the archive.
+        writeFileSync(join(root, "manifest"), "");
+        symlinkSync(join(root, "manifest"), join(root, "app/v0.3.1.sha256"));
+      }
       const result = spawnSync("bash", [join(root, "app/install.sh"), ...args], {
         encoding: "utf8",
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
@@ -194,7 +206,7 @@ test.describe("install.sh", () => {
   for (const [system, asset] of supported) {
     test(`${system} installs ${asset}`, () => {
       const result = install(system, ["v1.2.3"]);
-      expect(result.requests).toEqual([`${RELEASES}/v1.2.3/${asset}.tar.gz`]);
+      expect(result.requests).toEqual([`${RELEASES}/v1.2.3/${asset}.tar.gz`, `${RELEASES}/v1.2.3/SHA256SUMS`]);
       expect(result.installed).toEqual([asset]);
       expect(result.executable).toBe(true);
     });
@@ -202,7 +214,8 @@ test.describe("install.sh", () => {
 
   test("without a tag it installs the plugin's version", () => {
     const result = install("Linux x86_64");
-    expect(result.requests).toEqual([`${RELEASES}/v${VERSION}/markdown-preview-linux.tar.gz`]);
+    expect(result.requests[0]).toBe(`${RELEASES}/v${VERSION}/markdown-preview-linux.tar.gz`);
+    expect(result.status).toBe(0);
   });
 
   // unsupported systems must not get a binary for another architecture, and
@@ -216,6 +229,13 @@ test.describe("install.sh", () => {
       expect(result.status).not.toBe(0);
     });
   }
+
+  test("rejects a modified archive before extraction", () => {
+    const result = install("Linux x86_64", ["v1.2.3"], { tamper: true });
+    expect(result.status).not.toBe(0);
+    expect(result.output).toContain("Checksum verification failed");
+    expect(result.installed).toEqual([]);
+  });
 
   test("a failed download leaves no binary behind", () => {
     const result = install("Linux x86_64", ["v1.2.3"], { failDownload: true });
@@ -377,4 +397,14 @@ test.describe("docs", () => {
       expect(read(doc), doc).not.toMatch(/build\s*=\s*function\(\)\s*vim\.fn\[/);
     }
   });
+});
+
+test("workflow actions are pinned to full commit SHAs", () => {
+  for (const file of readdirSync(join(REPO, ".github/workflows"))) {
+    if (!/\.ya?ml$/.test(file)) continue;
+    const workflow = read(".github/workflows/" + file);
+    for (const [, action] of workflow.matchAll(/^\s*(?:-\s*)?uses:\s*["']?([^"'\s]+)/gm)) {
+      if (!action.startsWith("./")) expect(action, file).toMatch(/@[a-f0-9]{40}$/);
+    }
+  }
 });

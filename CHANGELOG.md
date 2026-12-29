@@ -1,5 +1,20 @@
 # `sammaji/markdown-preview.nvim` changelog
 
+## Unreleased
+
+#### Security
+- The preview strips scripts, inline event handlers and other unsafe HTML
+  and SVG from rendered Markdown. Mermaid diagrams always use strict mode,
+  even if `maid.securityLevel` is set to a less restrictive value.
+- The Unix and Windows installers verify the archive's SHA-256 checksum
+  before extracting the server. If verification fails, the existing binary
+  stays in place. Unix needs `sha256sum`, `sha256` or `shasum`.
+- New releases include `SHA256SUMS` and GitHub build provenance attestations.
+  Published archives can no longer be replaced.
+- Dependabot checks for version updates weekly and opens security fixes as
+  they become available. CI checks dependency changes, scans the code and
+  workflows, and tests how the preview and installers handle unsafe input.
+
 ## v0.3.1
 
 #### Added

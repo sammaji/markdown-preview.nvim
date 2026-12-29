@@ -7,7 +7,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -39,19 +39,20 @@ jobs:
     # a FreeBSD build failure must not hold back the release of the others
     continue-on-error: ${{ matrix.cross == true }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       # build.rs builds the preview page in app/
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           package_json_file: app/package.json
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
         working-directory: app
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
       - if: endsWith(matrix.target, '-linux-musl')
@@ -62,7 +63,7 @@ jobs:
       - if: matrix.cross
         run: |
           pnpm --dir app run build
-          cargo install cross --locked
+          cargo install cross --version 0.2.5 --locked
           MKDP_SKIP_PAGE_BUILD=1 cross build --release --locked --target ${{ matrix.target }}
       - name: package (unix)
         if: runner.os != 'Windows'
@@ -75,20 +76,35 @@ jobs:
         run: |
           Copy-Item target/${{ matrix.target }}/release/markdown-preview.exe ${{ matrix.name }}.exe
           Compress-Archive -Path ${{ matrix.name }}.exe -DestinationPath ${{ matrix.name }}.zip
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}.*z*
 
   release:
     needs: build
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           merge-multiple: true
-      - uses: softprops/action-gh-release@v3
+      - name: Checksum release archives
+        run: sha256sum -- *.tar.gz *.zip > SHA256SUMS
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
-          files: |
+          subject-path: |
             *.tar.gz
             *.zip
+            SHA256SUMS
+      - name: Upload all assets before publishing the immutable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --draft --generate-notes SHA256SUMS ./*.tar.gz ./*.zip
+          gh release edit "$TAG" --draft=false

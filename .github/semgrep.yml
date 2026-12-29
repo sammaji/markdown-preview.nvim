@@ -1,0 +1,16 @@
+rules:
+  - id: preview-dynamic-code
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Parse preview data without evaluating it as code.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: document.write(...)
+  - id: preview-raw-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Pass Markdown through replaceKeepingDetails to sanitize it before insertion.
+    pattern-either:
+      - pattern: $NODE.innerHTML = $MD.render(...)
+      - pattern: $NODE.insertAdjacentHTML($POS, $MD.render(...))

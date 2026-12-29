@@ -6,24 +6,8 @@ set -o errexit    # exit when command fails
 # goes to the script directory
 cd "$(dirname "$0")"
 
-BOLD="$(tput bold 2>/dev/null || echo '')"
-GREY="$(tput setaf 0 2>/dev/null || echo '')"
-BLUE="$(tput setaf 4 2>/dev/null || echo '')"
-RED="$(tput setaf 1 2>/dev/null || echo '')"
-NO_COLOR="$(tput sgr0 2>/dev/null || echo '')"
-YELLOW="$(tput setaf 3 2>/dev/null || echo '')"
-
-error() {
-  printf "${RED} $@${NO_COLOR}\n" >&2
-}
-
-warn() {
-  printf "${YELLOW}! $@${NO_COLOR}\n"
-}
-
-info() {
-  printf "${BLUE} $@${NO_COLOR}\n"
-}
+error() { printf '%s\n' "$*" >&2; }
+info() { printf '%s\n' "$*"; }
 
 fetch() {
   local command
@@ -47,7 +31,7 @@ fetch() {
   fi
 
   if [ $rc -ne 0 ]; then
-    error "Command failed (exit code $rc): ${BLUE}${command}${NO_COLOR}"
+    error "Command failed (exit code $rc): ${command}"
     exit $rc
   fi
 }
@@ -78,17 +62,37 @@ else
   tag=$1
 fi
 
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]] || exit 1
+
 download() {
+  local archive=$1 binary=${1%.tar.gz} expected actual
+  local url="https://github.com/sammaji/markdown-preview.nvim/releases/download/$tag"
   mkdir -p bin
-  cd bin
-  url="https://github.com/sammaji/markdown-preview.nvim/releases/download/$tag/${1}"
-  info "Downloading binary from ${url}"
-  if fetch "${url}" | tar xzfv -; then
-    chmod a+x "${1%.tar.gz}"
-    return
+  tmp=$(mktemp -d bin/.install.XXXXXXXX)
+  trap 'rm -rf "$tmp"' EXIT
+  info "Downloading binary from $url/$archive"
+  fetch "$url/$archive" > "$tmp/archive"
+  if [[ $tag == v0.3.1 ]]; then
+    cp v0.3.1.sha256 "$tmp/checksums"
   else
-    warn "Binary not available for now, please wait for a few minutes."
+    fetch "$url/SHA256SUMS" > "$tmp/checksums"
   fi
+  expected=$(awk -v file="$archive" '$2 == file {print $1}' "$tmp/checksums")
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum "$tmp/archive")
+  elif command -v sha256 >/dev/null; then
+    actual=$(sha256 -q "$tmp/archive")
+  else
+    actual=$(shasum -a 256 "$tmp/archive")
+  fi
+  if [[ ! $expected =~ ^[0-9a-f]{64}$ || $expected != "${actual%% *}" ]]; then
+    error "Checksum verification failed for $archive"
+    exit 1
+  fi
+  tar -xOzf "$tmp/archive" "$binary" > "$tmp/$binary"
+  test -s "$tmp/$binary"
+  chmod 755 "$tmp/$binary"
+  mv -f "$tmp/$binary" "bin/$binary"
 }
 
 arch=$(uname -sm)

@@ -329,6 +329,7 @@ async function renderMermaid(
     // a theme chosen in the preview options keeps its own colors
     ...(options.maid?.theme ? {} : mermaidTheme(theme)),
     ...options.maid,
+    securityLevel: "strict",
   });
   // drawings are paired with diagrams by place, which only holds while no
   // diagram was added or removed

@@ -32,7 +32,10 @@ or make the commands available everywhere with `command_for_global = true`.
 ## The server binary does not download
 
 The download needs `curl` or `wget` (PowerShell on Windows) and access to
-GitHub. `:checkhealth mkdp` shows what is installed. You can:
+GitHub. Unix also needs `sha256sum`, `sha256` or `shasum`. If the checksum fails,
+keep the previous binary and retry from a trusted checkout.
+
+`:checkhealth mkdp` shows what is installed. You can:
 
 - run `:call mkdp#util#install()` to try again and see the error, or
 - [build the server from source](./installation.mdx#building-from-source), which
