@@ -123,12 +123,12 @@ You can leverage the existing `markdown-preview` plugin, replacing its package w
 let
   version = "0.3.1";
   binaryName = "markdown-preview-macos-arm64";
-  # For v2.0.0. Otherwise use `nurl` to regenerate the rev and hash for the latest release.
+  # For v0.3.1. Otherwise use `nurl` to regenerate the rev and hash for the latest release.
   markdownPreviewSrc = pkgs.fetchFromGitHub {
     owner = "sammaji";
     repo = "markdown-preview.nvim";
-    rev = "ab85014cff9baadd49d4d9f495720658af64a158";
-    hash = "sha256-qbTlHtcyZxPl/UeMWgpLEi7xSQtmT/pnqp4NQoy2Byo=";
+    rev = "89c74770e585bf0bd9863892b1e6c3a98a0e610a";
+    hash = "sha256-NLGxPchS3GDul//4v81IQdr7lMNwAif7HJGKnWVmRSg=";
   };
   serverArchive = pkgs.fetchurl {
     url = "https://github.com/sammaji/markdown-preview.nvim/releases/download/v${version}/${binaryName}.tar.gz";
