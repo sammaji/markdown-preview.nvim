@@ -3,6 +3,10 @@
 ## Unreleased
 
 #### Security
+- Updated the preview server's `serde_json` and Tokio dependencies to fix
+  JSON parsing vulnerabilities and an I/O safety issue.
+- Updated Mermaid and Next.js in the preview, along with the documentation
+  and test dependencies, to address vulnerabilities reported by Dependabot.
 - The preview strips scripts, inline event handlers and other unsafe HTML
   and SVG from rendered Markdown. Mermaid diagrams always use strict mode,
   even if `maid.securityLevel` is set to a less restrictive value.
