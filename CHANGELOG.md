@@ -1,5 +1,13 @@
 # `sammaji/markdown-preview.nvim` changelog
 
+## Unreleased
+
+#### Added
+- Remote preview support in Rex terminals via `rex open`, with automatic
+  cleanup of created `localhost` port forwards when the preview server stops.
+  Configurable via `g:mkdp_rex_enable` (`rex_enable`) and `g:mkdp_rex_client`
+  (`rex_client`) ([#51](https://github.com/sammaji/markdown-preview.nvim/issues/51)).
+
 ## v0.3.1
 
 #### Added

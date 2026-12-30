@@ -70,6 +70,7 @@ endfunction
 
 " open browser
 function! mkdp#util#open_browser() abort
+  call mkdp#rex#sync_browserfunc()
   call mkdp#rpc#open_browser()
   call mkdp#autocmd#init()
 endfunction

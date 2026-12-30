@@ -117,6 +117,22 @@ other examples.
 Name of a Vimscript function that opens the preview instead of `browser`. It is
 called with the URL.
 
+#### `rex_enable`: `"auto"`
+
+Use `rex open` to forward and open localhost preview URLs on the connected Rex
+client when editing inside a Rex terminal (`$REX_BLOCK` is set or
+`$BROWSER=rex-open`).
+
+- `"auto"` (default): enable automatically inside Rex terminals unless
+  `browser` or `browserfunc` is explicitly set.
+- `true` / `1`: always use `rex open` when `rex` is on `PATH`.
+- `false` / `0`: disable Rex integration.
+
+#### `rex_client`: `""`
+
+Optional Rex client label or ID passed to `rex open -C`, useful when several
+Rex apps are connected to the same server.
+
 #### `echo_preview_url`: `0`
 
 Show the preview URL in the command line when the preview opens.

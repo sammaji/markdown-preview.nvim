@@ -172,8 +172,9 @@ test.describe("opening the browser", () => {
     for (const name of ["open", "xdg-open", "fakebrowser"]) {
       chmodSync(editor.write(`bin/${name}`, `#!/bin/sh\necho "${name} $*" >> '${log}'\n`), 0o755);
     }
-    // the server inherits the editor's environment
-    await editor.command(`let $PATH = '${join(editor.dir, "bin")}:' . $PATH`);
+    // the server inherits the editor's environment; clear Rex env vars so
+    // default opener tests stay deterministic when run inside a Rex terminal
+    await editor.command(`let $REX_BLOCK = '' | let $BROWSER = '' | let $PATH = '${join(editor.dir, "bin")}:' . $PATH`);
     return { editor, log };
   }
 
@@ -216,6 +217,82 @@ test.describe("opening the browser", () => {
     await editor.open("note.md", "# Missing\n");
     await editor.command("MarkdownPreview");
     await expect.poll(() => editor.messages(), { timeout: 10_000 }).toContain("Can not open browser");
+  });
+});
+
+test.describe("Rex remote preview", () => {
+  /** An editor whose PATH starts with a fake `rex` script recording `open` and `fwd close` calls. */
+  async function withFakeRex(launch: (o: StartOptions) => Promise<Editor>, vars: Record<string, unknown> = {}) {
+    const editor = await launch({ vars: { mkdp_browserfunc: "", ...vars } });
+    const log = join(editor.dir, "rex.log");
+    const portFile = join(editor.dir, "rex.port");
+    chmodSync(
+      editor.write(
+        "bin/rex",
+        `#!/bin/sh
+if [ "$1" = "open" ]; then
+  echo "open $*" >> '${log}'
+  # extract port from the last argument (the URL)
+  for arg in "$@"; do url="$arg"; done
+  port=$(printf '%s' "$url" | sed -E 's|^[^:]+://[^/:]+:([0-9]+).*|\\1|')
+  printf '%s' "$port" > '${portFile}'
+elif [ "$1" = "fwd" ] && [ "$2" = "ls" ]; then
+  port=$(cat '${portFile}' 2>/dev/null || true)
+  if [ -n "$port" ]; then
+    printf '{"forwards":[{"block_id":"block:test-fwd","direction":"local","connect":"localhost:%s"}]}\n' "$port"
+  else
+    printf '{"forwards":[]}\n'
+    echo "No forwards." >&2
+  fi
+elif [ "$1" = "fwd" ] && [ "$2" = "close" ]; then
+  echo "close $*" >> '${log}'
+fi
+`,
+      ),
+      0o755,
+    );
+    await editor.command(`let $REX_BLOCK = 'block:test-pane' | let $PATH = '${join(editor.dir, "bin")}:' . $PATH`);
+    return { editor, log };
+  }
+
+  test("auto-detects Rex, opens via rex open, and closes the forward on stop", async ({ launch }) => {
+    test.skip(process.platform === "win32", "the fake rex is a shell script");
+    const { editor, log } = await withFakeRex(launch);
+    await editor.open("note.md", "# Rex\n");
+    await editor.command("MarkdownPreview");
+    const opened = await readWhenPresent(log);
+    expect(opened).toMatch(/^open open http:\/\/localhost:\d+\/files\/note\.md$/);
+
+    await editor.command("MarkdownPreviewStop");
+    const { readFileSync } = await import("node:fs");
+    await expect
+      .poll(() => readFileSync(log, "utf8"), { timeout: 10_000 })
+      .toContain("close fwd close block:test-fwd");
+  });
+
+  test("g:mkdp_rex_client passes -C to rex open", async ({ launch }) => {
+    test.skip(process.platform === "win32", "the fake rex is a shell script");
+    const { editor, log } = await withFakeRex(launch, { mkdp_rex_client: "my-mac" });
+    await editor.open("note.md", "# Rex Client\n");
+    await editor.command("MarkdownPreview");
+    const opened = await readWhenPresent(log);
+    expect(opened).toMatch(/^open open -C my-mac http:\/\/localhost:\d+\/files\/note\.md$/);
+  });
+
+  test("g:mkdp_rex_enable = 0 disables Rex auto-detection", async ({ launch }) => {
+    test.skip(process.platform === "win32", "the fake rex is a shell script");
+    const { editor, log } = await withFakeRex(launch, { mkdp_rex_enable: 0 });
+    const fallbackLog = join(editor.dir, "fallback.log");
+    for (const name of ["open", "xdg-open"]) {
+      chmodSync(editor.write(`bin/${name}`, `#!/bin/sh\necho "${name} $*" >> '${fallbackLog}'\n`), 0o755);
+    }
+    await editor.open("note.md", "# No Rex\n");
+    await editor.command("MarkdownPreview");
+    const opener = process.platform === "darwin" ? "open" : "xdg-open";
+    const line = await readWhenPresent(fallbackLog);
+    expect(line).toMatch(new RegExp(`^${opener} http://localhost:\\d+/files/note\\.md$`));
+    const { existsSync } = await import("node:fs");
+    expect(existsSync(log)).toBe(false);
   });
 });
 
