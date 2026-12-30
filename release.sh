@@ -9,5 +9,5 @@ cd "$(dirname "$0")"
 version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -n 1)
 tag="v$version"
 
-git tag -f "$tag" -m "Release $tag"
+git tag "$tag" -m "Release $tag"
 git push origin "$tag"

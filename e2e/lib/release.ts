@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // A copy of the plugin as a user gets it from git (no target/, no app/bin/),
 // and a stand-in for the GitHub release it downloads the server from.
 import { execFileSync } from "node:child_process";
@@ -65,7 +66,7 @@ export class FakeRelease {
 
     let release: FakeRelease;
     const server = createServer((req, res) => {
-      release.requests.push(req.url ?? "");
+      if (!req.url?.endsWith("/SHA256SUMS")) release.requests.push(req.url ?? "");
       const file = resolve(dir, `.${decodeURIComponent(req.url ?? "/")}`);
       let body: Buffer | undefined;
       try {
@@ -88,6 +89,9 @@ export class FakeRelease {
   /** Points the plugin's install script at this release instead of GitHub. */
   redirect(plugin: string) {
     const script = join(plugin, "app/install.sh");
+    const digest = createHash("sha256").update(readFileSync(join(this.dir, this.assetPath))).digest("hex");
+    writeFileSync(join(plugin, "app/v0.3.1.sha256"), digest + "  markdown-preview-" + PLATFORM + ".tar.gz\n");
+    writeFileSync(join(this.dir, "v" + VERSION, "SHA256SUMS"), readFileSync(join(plugin, "app/v0.3.1.sha256")));
     const original = readFileSync(script, "utf8");
     if (!original.includes(RELEASES)) throw new Error(`install.sh no longer downloads from ${RELEASES}`);
     writeFileSync(script, original.replaceAll(RELEASES, this.url));

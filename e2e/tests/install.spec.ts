@@ -1,7 +1,7 @@
 // Installing the server binary the way users get it: a plugin checkout with
 // no binary, downloading from a release.
 import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 import type { Editor } from "../lib/editor";
@@ -163,3 +163,21 @@ test.describe("build.lua (lazy.nvim build hook)", () => {
     expect(existsSync(installed(plugin))).toBe(false);
   });
 });
+
+test("a checksum mismatch preserves the installed binary", async () => {
+  mkdirSync(dirname(installed(plugin)), { recursive: true });
+  writeFileSync(installed(plugin), "previous binary");
+  const script = join(plugin, "app/install.sh");
+  const result = await new Promise<number | null>((done) => {
+    const child = spawn("bash", [script], { env: { ...process.env, PATH: mockHashPath(plugin) } });
+    child.on("close", done);
+  });
+  expect(result).toBe(1);
+  expect(readFileSync(installed(plugin), "utf8")).toBe("previous binary");
+});
+
+function mockHashPath(root: string) {
+  const hash = join(root, "sha256sum");
+  writeFileSync(hash, "#!/bin/sh\necho " + "0".repeat(64) + "\n", { mode: 0o755 });
+  return root + ":" + process.env.PATH;
+}
