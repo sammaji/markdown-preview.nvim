@@ -386,7 +386,7 @@ version = "0.3.1"
 dependencies = [
  "axum",
  "futures-util",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "include_dir",
  "libc",
  "mime_guess",
