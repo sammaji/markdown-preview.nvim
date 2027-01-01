@@ -65,14 +65,38 @@ Plug 'sammaji/markdown-preview.nvim', { 'do': { -> mkdp#util#install_sync() }, '
 
 ### [nixvim](https://nix-community.github.io/nixvim/index.html)
 
-You can leverage the existing `markdown-preview` plugin, replacing its package with one built from this repository.
+This example installs the plugin and its matching server in the Nix store.
+Nix selects the v0.3.2 archive for the target system, so the plugin doesn't
+need to download a binary at startup.
 
 ```nix
 { pkgs, ... }:
 let
   version = "0.3.2";
-  binaryName = "markdown-preview-macos-arm64";
-  # The source and binary hashes below are for v0.3.2 on Apple silicon.
+  system = pkgs.stdenv.hostPlatform.system;
+  archive = {
+    aarch64-darwin = {
+      suffix = "macos-arm64";
+      hash = "sha256-R/Dv779COygOv1vVJajfsVUVPocs9iPOPMZsUBrTP7k=";
+    };
+    x86_64-darwin = {
+      suffix = "macos";
+      hash = "sha256-/KgEZA24ZIOj7YNyWvi6Yxqfjj2lRbZlWvyhepZxRf4=";
+    };
+    aarch64-linux = {
+      suffix = "linux-arm64";
+      hash = "sha256-SvyujZ77cNOABnE95pq9o88Ia8Ia7mt861PTdPaoiD8=";
+    };
+    x86_64-linux = {
+      suffix = "linux";
+      hash = "sha256-P1s4JrONxIK1rhIO8L9b9LSStr5iXD5oAUJtPiMGxqw=";
+    };
+    x86_64-freebsd = {
+      suffix = "freebsd";
+      hash = "sha256-bHqnzGhCOSS1FATKN2h/SLQ9w0MxzxCjzqCX0H5Gloo=";
+    };
+  }.${system} or (throw "No markdown-preview binary for ${system}");
+  binaryName = "markdown-preview-${archive.suffix}";
   markdownPreviewSrc = pkgs.fetchFromGitHub {
     owner = "sammaji";
     repo = "markdown-preview.nvim";
@@ -81,7 +105,7 @@ let
   };
   serverArchive = pkgs.fetchurl {
     url = "https://github.com/sammaji/markdown-preview.nvim/releases/download/v${version}/${binaryName}.tar.gz";
-    hash = "sha256-R/Dv779COygOv1vVJajfsVUVPocs9iPOPMZsUBrTP7k=";
+    hash = archive.hash;
   };
   markdownPreview = pkgs.vimUtils.buildVimPlugin {
     pname = "markdown-preview-sammaji";
@@ -109,9 +133,13 @@ in
 }
 ```
 
-For another platform, change `binaryName` and the `serverArchive` hash together.
-Find the matching archive in [the v0.3.2 release](https://github.com/sammaji/markdown-preview.nvim/releases/tag/v0.3.2)
-and run `nix store prefetch-file <archive-url>` to get its Nix hash.
+When upgrading, update `version`, the source revision and its hash, and the
+archive hashes together. To get the hash for a [release archive](https://github.com/sammaji/markdown-preview.nvim/releases),
+replace `<archive-url>` with its download URL and run
+
+```sh
+nix --extra-experimental-features nix-command store prefetch-file <archive-url>
+```
 
 ### vim.pack (Neovim 0.12+)
 

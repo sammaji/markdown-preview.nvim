@@ -21,6 +21,7 @@
 
 #### Authors
 - [@sammaji](https://github.com/sammaji)
+- [@dependabot[bot]](https://github.com/apps/dependabot)
 
 ## v0.3.1
 
@@ -40,6 +41,7 @@
 ## v0.3.0
 
 #### Added
+- Added Nixvim installation instructions (thanks [@xamcost](https://github.com/xamcost)!).
 - LaTeX-style math delimiters: `\(...\)` for inline formulas and `\[...\]`
   for display equations, alongside the existing `$...$` and `$$...$$` markers.
   Escaped brackets around plain text, such as `\[1\]` or `\[TODO: fix\]`,
@@ -60,6 +62,7 @@
 - [@sammaji](https://github.com/sammaji)
 - [@xeyownt](https://github.com/xeyownt)
 - [@amys94fr](https://github.com/amys94fr)
+- [@xamcost](https://github.com/xamcost)
 
 ## v0.2.0
 
