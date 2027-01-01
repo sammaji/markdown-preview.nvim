@@ -28,7 +28,9 @@ flexible configuration.
 Requires Neovim or Vim 8.1+. The plugin downloads a pre-built server binary for
 macOS (x64, arm64), Linux (x64, arm64), FreeBSD (x64) and Windows (x64). If the
 binary is missing or out of date, `:MarkdownPreview` downloads it first, so the
-build hooks below only make the first preview faster.
+build hooks below only make the first preview faster. The installer verifies
+the archive's SHA-256 checksum before extraction. Unix requires `sha256sum`,
+`sha256` or `shasum`.
 
 ### [lazy.nvim](https://github.com/folke/lazy.nvim)
 
@@ -66,20 +68,20 @@ Plug 'sammaji/markdown-preview.nvim', { 'do': { -> mkdp#util#install_sync() }, '
 You can leverage the existing `markdown-preview` plugin, replacing its package with one built from this repository.
 
 ```nix
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 let
-  version = "0.3.1";
+  version = "0.3.2";
   binaryName = "markdown-preview-macos-arm64";
-  # For v0.3.1. Otherwise use `nurl` to regenerate the rev and hash for the latest release.
+  # The source and binary hashes below are for v0.3.2 on Apple silicon.
   markdownPreviewSrc = pkgs.fetchFromGitHub {
     owner = "sammaji";
     repo = "markdown-preview.nvim";
-    rev = "89c74770e585bf0bd9863892b1e6c3a98a0e610a";
-    hash = "sha256-NLGxPchS3GDul//4v81IQdr7lMNwAif7HJGKnWVmRSg=";
+    rev = "2e74c83a034efb948dfb5a6cbb1ce6ea428445f0";
+    hash = "sha256-1N9zuSkN34I1VChRH0dRPOvqwFFK0rbFTSb558VzRH8=";
   };
   serverArchive = pkgs.fetchurl {
     url = "https://github.com/sammaji/markdown-preview.nvim/releases/download/v${version}/${binaryName}.tar.gz";
-    hash = lib.fakeHash;
+    hash = "sha256-R/Dv779COygOv1vVJajfsVUVPocs9iPOPMZsUBrTP7k=";
   };
   markdownPreview = pkgs.vimUtils.buildVimPlugin {
     pname = "markdown-preview-sammaji";
@@ -107,15 +109,9 @@ in
 }
 ```
 
-Upon first build, this will fail because of the `fakeHash` in the `serverArchive`, with an error message containing:
-
-```bash
-error: hash mismatch in fixed-output derivation ...
-  specified: sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-     got:    <actual-hash>
-```
-
-Just replace the `fakeHash` with the actual hash from the error message and rebuild. You'll be good to go.
+For another platform, change `binaryName` and the `serverArchive` hash together.
+Find the matching archive in [the v0.3.2 release](https://github.com/sammaji/markdown-preview.nvim/releases/tag/v0.3.2)
+and run `nix store prefetch-file <archive-url>` to get its Nix hash.
 
 ### vim.pack (Neovim 0.12+)
 

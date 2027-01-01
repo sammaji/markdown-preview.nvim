@@ -139,7 +139,8 @@ opts = { preview_options = { front_matter = "panel" } }
 ## Raw HTML
 
 HTML in the markdown file is rendered, including `<details>`, `<kbd>` and
-`<img>`. To preview files you don't trust, turn it off:
+`<img>`. The preview removes scripts and inline event handlers from HTML and
+SVG. To disable raw HTML entirely for files you don't trust, use this option:
 
 ```lua
 opts = { preview_options = { mkit = { html = false } } }

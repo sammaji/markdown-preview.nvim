@@ -1,6 +1,6 @@
 # `sammaji/markdown-preview.nvim` changelog
 
-## Unreleased
+## v0.3.2
 
 #### Security
 - Updated the preview server's `serde_json` and Tokio dependencies to fix
@@ -18,6 +18,9 @@
 - Dependabot checks for version updates weekly and opens security fixes as
   they become available. CI checks dependency changes, scans the code and
   workflows, and tests how the preview and installers handle unsafe input.
+
+#### Authors
+- [@sammaji](https://github.com/sammaji)
 
 ## v0.3.1
 
