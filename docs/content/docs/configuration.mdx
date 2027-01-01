@@ -225,7 +225,8 @@ PlantUML: `server` (default `https://www.plantuml.com/plantuml`),
 
 [Mermaid options](https://mermaid.js.org/config/schema-docs/config.html), e.g.
 `{ layout = "elk" }` for the ELK layout of dense graphs. Mermaid's `theme`
-follows the page's light or dark theme unless you set it here.
+follows the page's light or dark theme unless you set it here. The preview
+always uses Mermaid's `strict` security level, even if you set `maid.securityLevel`.
 
 #### `sequence_diagrams`
 

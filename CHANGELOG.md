@@ -1,6 +1,6 @@
 # `sammaji/markdown-preview.nvim` changelog
 
-## Unreleased
+## v0.3.2
 
 #### Security
 - Updated the preview server's `serde_json` and Tokio dependencies to fix
@@ -18,6 +18,10 @@
 - Dependabot checks for version updates weekly and opens security fixes as
   they become available. CI checks dependency changes, scans the code and
   workflows, and tests how the preview and installers handle unsafe input.
+
+#### Authors
+- [@sammaji](https://github.com/sammaji)
+- [@dependabot[bot]](https://github.com/apps/dependabot)
 
 ## v0.3.1
 
@@ -37,6 +41,7 @@
 ## v0.3.0
 
 #### Added
+- Added Nixvim installation instructions (thanks [@xamcost](https://github.com/xamcost)!).
 - LaTeX-style math delimiters: `\(...\)` for inline formulas and `\[...\]`
   for display equations, alongside the existing `$...$` and `$$...$$` markers.
   Escaped brackets around plain text, such as `\[1\]` or `\[TODO: fix\]`,
@@ -57,6 +62,7 @@
 - [@sammaji](https://github.com/sammaji)
 - [@xeyownt](https://github.com/xeyownt)
 - [@amys94fr](https://github.com/amys94fr)
+- [@xamcost](https://github.com/xamcost)
 
 ## v0.2.0
 
